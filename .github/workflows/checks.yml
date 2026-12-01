@@ -1,0 +1,19 @@
+name: CPU and browser contracts
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -W error conformal_lab.py test
+      - run: python -W error -m unittest test_export
+      - run: python -W error export_workbench.py check
+      - run: node --check docs/engine.js && node --check docs/app.js && node test_browser.cjs

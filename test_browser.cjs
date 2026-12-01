@@ -1,0 +1,46 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const {infer}=require('./docs/engine.js');
+const bundle=JSON.parse(fs.readFileSync('docs/evidence.json','utf8'));
+let count=0;
+for(const m of bundle.models)for(const p of m.probes){
+  const a=infer(m,p.variant,p.percent,p.x);
+  assert.equal(a.rank,p.rank);assert.ok(Math.abs(a.prediction-p.prediction)<1e-12);
+  if(p.lower===null){assert.equal(a.lower,-Infinity);assert.equal(a.upper,Infinity);}
+  else {assert.ok(Math.abs(a.lower-p.lower)<1e-12);assert.ok(Math.abs(a.upper-p.upper)<1e-12);}
+  count++;
+}
+console.log('PASS Python/JS parity '+count+' interval cases');
+const known={weights:[1,2,3],scales:[.1,.2,.3,.4],scores:{local:Array.from({length:64},(_,i)=>i+1),constant:Array(64).fill(2)}};
+assert.equal(infer(known,'local',10,0).lower,1-59*.3);
+assert.equal(infer(known,'local',10,-.5).lower,.75-59*.2);
+assert.equal(infer(known,'constant',20,1).upper,8);
+for(const x of [NaN,Infinity,-1.01,1.01,'0',null,true])assert.throws(()=>infer(known,'local',10,x));
+for(const p of [0,2,100,'10',NaN])assert.throws(()=>infer(known,'local',p,0));
+for(const mutation of [{weights:[NaN,0,0]},{scales:[0,1,1,1]},{scores:{local:[1]}}])assert.throws(()=>infer({...known,...mutation},'local',10,0));
+const frozen=JSON.stringify(known);infer(known,'local',10,0);assert.equal(JSON.stringify(known),frozen);
+console.log('PASS independent known intervals, bin boundaries, invalid values and no mutation');
+async function ui(data){
+  const ids=['controls','seed','variant','alpha','x','condition','status','evaluate','summary','detail','field'];
+  const elements=Object.fromEntries(ids.map(id=>[id,{value:'',disabled:true,textContent:'',children:[],listeners:{},addEventListener(e,f){this.listeners[e]=f},appendChild(c){this.children.push(c)}}]));
+  Object.assign(elements.seed,{value:'131'});elements.variant.value='local';elements.alpha.value='10';elements.x.value='.75';elements.condition.value='iid';
+  const ctx=new Proxy({}, {get:(target,key)=>target[key] || (()=>{}),set:(o,k,v)=>(o[k]=v,true)});
+  elements.field.getContext=()=>ctx;
+  const context={document:{getElementById:id=>elements[id],createElement:()=>({children:[],appendChild(c){this.children.push(c)}})},Conformal:{infer},fetch:async()=>({ok:true,json:async()=>data})};
+  vm.runInNewContext(fs.readFileSync('docs/app.js','utf8'),context);
+  await new Promise(resolve=>setImmediate(resolve));return elements;
+}
+(async()=>{
+  const e=await ui(bundle);assert.equal(e.evaluate.disabled,false);assert.equal(e.summary.children.length,6);assert.match(e.status.textContent,/1.022871/);
+  const submit=()=>e.controls.listeners.submit({preventDefault(){}});
+  e.alpha.value='1';submit();assert.match(e.status.textContent,/−∞, \+∞/);assert.match(e.detail.textContent,/SAVED α=10%/);
+  e.seed.value='409';e.variant.value='constant';e.alpha.value='20';e.x.value='-1';e.condition.value='noise_shift';submit();assert.match(e.status.textContent,/LIVE CPU/);assert.match(e.detail.textContent,/noise_shift/);
+  for(const x of ['', 'NaN','1.1']){e.x.value=x;submit();assert.match(e.status.textContent,/Unavailable/);}
+  e.x.value='.2';submit();assert.match(e.status.textContent,/LIVE CPU/);
+  console.log('PASS UI default, selectors, saved/live separation, infinity, invalid input and recovery');
+  const broken=structuredClone(bundle);broken.models[0].probes[0].prediction+=1;
+  const f=await ui(broken);assert.equal(f.evaluate.disabled,true);assert.match(f.status.textContent,/parity failed/);f.controls.listeners.submit({preventDefault(){}});assert.match(f.status.textContent,/not loaded/);
+  const html=fs.readFileSync('docs/index.html','utf8');for(const id of ['seed','variant','alpha','x'])assert.match(html,new RegExp('<label>[^<]*(?:<[^>]*>[^<]*</[^>]*>)*[^]*?id="'+id+'"'));
+  assert.match(html,/role="status" aria-live="polite"/);assert.match(html,/type="number" min="-1" max="1"/);
+  console.log('PASS parity failure blocks inference; keyboard form and live-region markup');
+})().catch(e=>{console.error(e);process.exitCode=1});

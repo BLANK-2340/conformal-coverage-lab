@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conformal Coverage Lab</title><link rel="stylesheet" href="style.css"></head><body>
+<main><h1>Conformal Coverage Lab</h1><p>Original synthetic regression. Live browser CPU interval inference from saved Python-fitted models, not live training.</p>
+<form id="controls"><label>Seed <select id="seed"><option>131</option><option>271</option><option>409</option></select></label>
+<label>Interval <select id="variant"><option value="local">Locally scaled</option><option value="constant">Constant width</option></select></label>
+<label>Miscoverage α <select id="alpha"><option value="10">10%</option><option value="1">1% (unbounded)</option><option value="20">20%</option></select></label>
+<label>x in [-1,1] <input id="x" type="number" min="-1" max="1" step="any" required value="0.75"></label><button id="evaluate" disabled>Evaluate interval</button></form>
+<p id="status" role="status" aria-live="polite">Loading evidence…</p>
+<p>Intervals are not per-point guarantees. The marginal conformal guarantee requires exchangeability and does not generally survive test distribution shift. A 1% alpha with 64 calibration points correctly yields an infinite interval, not a clamped finite one.</p>
+<h2>Live interval field</h2><label>Saved test overlay <select id="condition"><option value="iid">IID</option><option value="feature_shift">Feature shift</option><option value="noise_shift">Noise ×1.8</option></select></label>
+<canvas id="field" width="800" height="400" role="img" aria-label="Saved test points and live interval band; metrics and selected point are available as text below"></canvas>
+<p id="plot-note">Plot y-range [-3,3]; points outside the range are omitted from drawing, not from saved metrics. Green curve: fitted mean. Blue band: interval. Orange line: selected x. Infinite intervals have no finite band.</p>
+<h2>Saved study, fixed α=10%</h2><p>Recorded Python results below do not change with the live alpha or x. Each row aggregates three paired seeds, 512 test points each. Three seeds are not a statistical significance study. Local scaling uses training residuals and can overfit.</p>
+<div class="table-wrap"><table><caption>Overall coverage and average interval width</caption><thead><tr><th>Condition</th><th>Variant</th><th>Coverage</th><th>Sample SD (pp)</th><th>Width</th></tr></thead><tbody id="summary"></tbody></table></div>
+<p id="detail"></p><p>No universal winner, conditional coverage, shift robustness, real-data or novelty claim. Conditions share test base draws and IDs. Original 1D educational data only.</p>
+<p><a href="https://github.com/BLANK-2340/conformal-coverage-lab">Code, protocol, tests and limitations</a></p></main>
+<script src="engine.js"></script><script src="app.js"></script></body></html>
