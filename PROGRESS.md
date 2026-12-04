@@ -1,4 +1,31 @@
-# Continuity: December 1, 2026 second session
+# Continuity: December 4, 2026 first session
+
+Started from remote main 4a5f7953a68d2f73ce9e39ebaf2499849e0bc525,
+exact local/remote tree 87f0584e771d0c3ae534bfa21a36251915a5d1d0,
+no open PRs. Read current source, tests, instructions and continuity first.
+December 1 public acceptance supersedes the pre-publication notes below.
+
+Reproduced on the deployed public demo: blank x then seed 409 displays an error
+but retains seed 131's plot and saved per-seed detail. A new regression failed
+against the original app. Clear plot/detail on x input (including native-invalid
+values whose submit event is blocked) and on render failure. Require fresh
+evaluation before showing another point result. Keep the saved aggregate table
+independent and intact. Tests instrument actual canvas draw/clear calls, cover
+edits, selector failures, native-validation path, recovery and unchanged table.
+Core CPU algorithm, browser engine, source-bound evidence, fits and results are
+unchanged. No new scientific measurements. README now records the already
+verified public demo/December 1 acceptance alongside this functional fix.
+
+Before publishing run warning-strict core/export suites, five Node groups with
+all 1458 Python/JS probes, exact source-bound regeneration, syntax, final diff
+and clean committed-archive checks. Record actual publication/CI/deployment and
+live acceptance in automation continuity. Mobile/full screen-reader audit pending.
+November final December 1 deadline MISSED: 4/5 complete; actual free CUDA compile,
+device numerical/sanitizer checks and measurements still pending. December scope
+was accepted December 1 and does not replace CUDA validation. No extra December
+repo. Next maintain another actual observed issue, not repeated auxiliary audits.
+
+## Historical pre-publication notes: December 1 second session
 
 Task-owned PUBLIC December project created December 1: https://github.com/BLANK-2340/conformal-coverage-lab, BLANK-2340 owner 105676435, repo 1478912656. Exactly one December repo. First CPU foundation commit 26e7586cbcefcc7098a4aaaf5ac71b87360644f1. Preserve that original file byte-for-byte in this extension.
 

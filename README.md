@@ -13,7 +13,7 @@ python conformal_lab.py demo --x 0.75 --seed 131 --variant local
 python -m http.server 8000 --directory docs
 ```
 
-Open http://localhost:8000 for browser CPU interval inference from saved fitted weights/scales/calibration scores. Select seed, variant, alpha, test overlay and type x; press Enter. **No browser fitting or new trials.** The coverage table and test points are saved Python results at alpha=.1, not recomputed for other live alpha choices. The 1% choice correctly produces infinite endpoints with only 64 calibration points. Public hosting and actual public-browser acceptance are **pending**, so this is not yet showcase-ready.
+Open the [public workbench](https://blank-2340.github.io/conformal-coverage-lab/) or http://localhost:8000 for browser CPU interval inference from saved fitted weights/scales/calibration scores. Select seed, variant, alpha, test overlay and type x; press Enter. **No browser fitting or new trials.** Editing x clears the previous plot/detail until evaluation, and failed evaluations clear stale outputs; the saved aggregate table remains unchanged. The coverage table and test points are saved Python results at alpha=.1, not recomputed for other live alpha choices. The 1% choice correctly produces infinite endpoints with only 64 calibration points. The public URL and core controls were verified December 1, meeting bounded educational showcase acceptance; mobile and full screen-reader audits remain pending.
 
 The example predicts 1.0228713948345534 at x=.75, with interval [0.2112969252053435, 1.8344458644637633]. This is not a per-x guarantee.
 

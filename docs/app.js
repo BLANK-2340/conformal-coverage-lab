@@ -3,6 +3,10 @@
   const byId = id => document.getElementById(id);
   let data = null;
   const fmt = v => Number.isFinite(v) ? v.toFixed(6) : (v < 0 ? '−∞' : '+∞');
+  function clearResult() {
+    byId('detail').textContent = '';
+    byId('field').getContext('2d').clearRect(0,0,800,400);
+  }
   function render(event) {
     if (event) event.preventDefault();
     try {
@@ -39,8 +43,12 @@
       ctx.strokeStyle='#007748';ctx.beginPath();
       for(let i=0;i<=160;i++){const z=-1+i/80,v=Conformal.infer(model,variant,percent,z);ctx[i?'lineTo':'moveTo'](px(z),py(v.prediction));}ctx.stroke();
       ctx.strokeStyle='#c15c00';ctx.beginPath();ctx.moveTo(px(x),0);ctx.lineTo(px(x),400);ctx.stroke();
-    } catch (error) {byId('status').textContent='Unavailable: '+error.message;}
+    } catch (error) {clearResult();byId('status').textContent='Unavailable: '+error.message;}
   }
+  byId('x').addEventListener('input',()=>{
+    clearResult();
+    byId('status').textContent = data ? 'Input changed. Evaluate interval to update the plot and selected result.' : 'Unavailable: Evidence is not loaded';
+  });
   byId('controls').addEventListener('submit',render);
   ['seed','variant','alpha','condition'].forEach(id=>byId(id).addEventListener('change',render));
   fetch('evidence.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(bundle=>{

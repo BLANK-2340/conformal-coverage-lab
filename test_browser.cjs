@@ -24,7 +24,8 @@ async function ui(data){
   const ids=['controls','seed','variant','alpha','x','condition','status','evaluate','summary','detail','field'];
   const elements=Object.fromEntries(ids.map(id=>[id,{value:'',disabled:true,textContent:'',children:[],listeners:{},addEventListener(e,f){this.listeners[e]=f},appendChild(c){this.children.push(c)}}]));
   Object.assign(elements.seed,{value:'131'});elements.variant.value='local';elements.alpha.value='10';elements.x.value='.75';elements.condition.value='iid';
-  const ctx=new Proxy({}, {get:(target,key)=>target[key] || (()=>{}),set:(o,k,v)=>(o[k]=v,true)});
+  elements.field.drawn=false;
+  const ctx=new Proxy({clearRect(){elements.field.drawn=false},stroke(){elements.field.drawn=true},fill(){elements.field.drawn=true},fillRect(){elements.field.drawn=true}}, {get:(target,key)=>target[key] || (()=>{}),set:(o,k,v)=>(o[k]=v,true)});
   elements.field.getContext=()=>ctx;
   const context={document:{getElementById:id=>elements[id],createElement:()=>({children:[],appendChild(c){this.children.push(c)}})},Conformal:{infer},fetch:async()=>({ok:true,json:async()=>data})};
   vm.runInNewContext(fs.readFileSync('docs/app.js','utf8'),context);
@@ -38,6 +39,22 @@ async function ui(data){
   for(const x of ['', 'NaN','1.1']){e.x.value=x;submit();assert.match(e.status.textContent,/Unavailable/);}
   e.x.value='.2';submit();assert.match(e.status.textContent,/LIVE CPU/);
   console.log('PASS UI default, selectors, saved/live separation, infinity, invalid input and recovery');
+  const stale=await ui(bundle), savedRows=stale.summary.children.length;
+  assert.equal(stale.field.drawn,true);assert.match(stale.detail.textContent,/seed 131/);
+  stale.x.value='';stale.seed.value='409';stale.seed.listeners.change();
+  assert.match(stale.status.textContent,/Unavailable/);assert.equal(stale.detail.textContent,'');assert.equal(stale.field.drawn,false);
+  stale.x.value='.25';stale.controls.listeners.submit({preventDefault(){}});
+  assert.equal(stale.field.drawn,true);assert.match(stale.detail.textContent,/seed 409/);
+  stale.x.value='1.1';stale.x.listeners.input();
+  assert.equal(stale.field.drawn,false);assert.equal(stale.detail.textContent,'');assert.match(stale.status.textContent,/Evaluate/);
+  // Input invalidation runs even when native form validation blocks submit.
+  stale.x.value='.5';stale.x.listeners.input();assert.equal(stale.field.drawn,false);
+  stale.controls.listeners.submit({preventDefault(){}});assert.equal(stale.field.drawn,true);
+  stale.condition.value='unknown';stale.condition.listeners.change();
+  assert.match(stale.status.textContent,/Unavailable/);assert.equal(stale.field.drawn,false);assert.equal(stale.detail.textContent,'');
+  stale.condition.value='iid';stale.condition.listeners.change();assert.equal(stale.field.drawn,true);
+  assert.equal(stale.summary.children.length,savedRows);
+  console.log('PASS stale plot/detail clearing on edit and failure, native-validation path and recovery');
   const broken=structuredClone(bundle);broken.models[0].probes[0].prediction+=1;
   const f=await ui(broken);assert.equal(f.evaluate.disabled,true);assert.match(f.status.textContent,/parity failed/);f.controls.listeners.submit({preventDefault(){}});assert.match(f.status.textContent,/not loaded/);
   const html=fs.readFileSync('docs/index.html','utf8');for(const id of ['seed','variant','alpha','x'])assert.match(html,new RegExp('<label>[^<]*(?:<[^>]*>[^<]*</[^>]*>)*[^]*?id="'+id+'"'));
