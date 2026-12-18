@@ -1,4 +1,19 @@
-# Continuity: December 4, 2026 first session
+# Continuity: December 18, 2026
+
+Started at public main `d56207efc55fb4128de0c62ef9a56d0def26d70e` with an
+exact local tree and no open PRs. The December 4 stale-output fix stays intact.
+An empty reference-probe array previously enabled live inference without checking
+that seed. Missing numeric references could also evade tolerance comparisons
+because `NaN > tolerance` is false. The empty-array regression failed before the
+fix. The loader now requires all expected seed/probe identities, with strict
+finite reference values or paired unbounded sentinels as appropriate. Ten
+failure cases and a reordered complete bundle cover the loader contract.
+CPU algorithm, held-out study, engine and saved evidence remain unchanged.
+No new scientific result or mobile validation claim. Follow the original CI
+commands and a clean committed checkout before publication. Verify deployment
+independently from CI; use an actual browser when available.
+
+## December 4, 2026 first session
 
 Started from remote main 4a5f7953a68d2f73ce9e39ebaf2499849e0bc525,
 exact local/remote tree 87f0584e771d0c3ae534bfa21a36251915a5d1d0,

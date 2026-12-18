@@ -3,6 +3,31 @@
   const byId = id => document.getElementById(id);
   let data = null;
   const fmt = v => Number.isFinite(v) ? v.toFixed(6) : (v < 0 ? '−∞' : '+∞');
+  function verifyParity(models) {
+    // Match the fixed exporter grid without trusting array order or merely
+    // comparing the entries that happen to be present in the bundle.
+    const missingSeeds = new Set([131, 271, 409]);
+    const grid = [];
+    for (const variant of ['constant', 'local'])
+      for (const percent of [1, 10, 20])
+        for (let i = 0; i <= 80; i++) grid.push(JSON.stringify([variant, percent, -1+i/40]));
+    const near = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a-b) <= 1e-10;
+    for (const model of models) {
+      if (!missingSeeds.delete(model?.seed) || !Array.isArray(model.probes) || model.probes.length !== grid.length)
+        return false;
+      const missing = new Set(grid);
+      for (const p of model.probes) {
+        if (!p || !missing.delete(JSON.stringify([p.variant, p.percent, p.x]))) return false;
+        const actual = Conformal.infer(model, p.variant, p.percent, p.x);
+        if (actual.rank !== p.rank || !near(actual.prediction, p.prediction)) return false;
+        if (actual.rank > 64) {
+          if (p.lower !== null || p.upper !== null || actual.lower !== -Infinity || actual.upper !== Infinity)
+            return false;
+        } else if (!near(actual.lower, p.lower) || !near(actual.upper, p.upper)) return false;
+      }
+    }
+    return missingSeeds.size === 0;
+  }
   function clearResult() {
     byId('detail').textContent = '';
     byId('field').getContext('2d').clearRect(0,0,800,400);
@@ -52,13 +77,8 @@
   byId('controls').addEventListener('submit',render);
   ['seed','variant','alpha','condition'].forEach(id=>byId(id).addEventListener('change',render));
   fetch('evidence.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(bundle=>{
-    if(bundle.schema!==1 || bundle.models.length!==3)throw new Error('Invalid evidence schema');
-    for(const model of bundle.models)for(const p of model.probes){
-      const actual=Conformal.infer(model,p.variant,p.percent,p.x);
-      if(actual.rank!==p.rank || Math.abs(actual.prediction-p.prediction)>1e-10 ||
-         (p.lower===null ? actual.lower!==-Infinity || actual.upper!==Infinity :
-           Math.abs(actual.lower-p.lower)>1e-10 || Math.abs(actual.upper-p.upper)>1e-10))throw new Error('Python parity failed');
-    }
+    if(bundle?.schema!==1 || !Array.isArray(bundle.models) || bundle.models.length!==3)throw new Error('Invalid evidence schema');
+    if(!verifyParity(bundle.models))throw new Error('Python parity failed: incomplete or invalid reference grid');
     data=bundle;
     const tbody=byId('summary');
     bundle.study.aggregate.forEach(row=>{

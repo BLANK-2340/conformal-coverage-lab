@@ -57,6 +57,30 @@ async function ui(data){
   console.log('PASS stale plot/detail clearing on edit and failure, native-validation path and recovery');
   const broken=structuredClone(bundle);broken.models[0].probes[0].prediction+=1;
   const f=await ui(broken);assert.equal(f.evaluate.disabled,true);assert.match(f.status.textContent,/parity failed/);f.controls.listeners.submit({preventDefault(){}});assert.match(f.status.textContent,/not loaded/);
+  const corruptions = {
+    'empty probes': b => { b.models[0].probes = []; },
+    'missing probe': b => { b.models[0].probes.pop(); },
+    'duplicate probe': b => { b.models[0].probes[1] = b.models[0].probes[0]; },
+    'missing prediction': b => { delete b.models[0].probes[0].prediction; },
+    'missing finite bound': b => { delete b.models[0].probes.find(p => p.percent === 10).upper; },
+    'coercible finite bound': b => { const p = b.models[0].probes.find(p => p.percent === 10); p.upper = String(p.upper); },
+    'missing unbounded sentinel': b => { delete b.models[0].probes[0].upper; },
+    'wrong grid coordinate': b => { b.models[0].probes[0].x = -.999; },
+    'duplicate seed': b => { b.models[1].seed = b.models[0].seed; },
+    'unexpected seed': b => { b.models[1].seed = 999; },
+  };
+  for (const [name, corrupt] of Object.entries(corruptions)) {
+    const altered = structuredClone(bundle); corrupt(altered);
+    const rejected = await ui(altered);
+    assert.equal(rejected.evaluate.disabled, true, name);
+    assert.match(rejected.status.textContent, /Unavailable: Python parity failed/, name);
+    assert.equal(rejected.summary.children.length, 0, name);
+    assert.equal(rejected.field.drawn, false, name);
+  }
+  const reordered=structuredClone(bundle);
+  reordered.models.reverse();reordered.models.forEach(m=>m.probes.reverse());
+  assert.equal((await ui(reordered)).evaluate.disabled,false,'order does not affect complete parity');
+  console.log('PASS complete parity grid, strict reference values, and seed coverage');
   const html=fs.readFileSync('docs/index.html','utf8');for(const id of ['seed','variant','alpha','x'])assert.match(html,new RegExp('<label>[^<]*(?:<[^>]*>[^<]*</[^>]*>)*[^]*?id="'+id+'"'));
   assert.match(html,/role="status" aria-live="polite"/);assert.match(html,/type="number" min="-1" max="1"/);
   console.log('PASS parity failure blocks inference; keyboard form and live-region markup');
